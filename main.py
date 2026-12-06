@@ -53,11 +53,25 @@ def main() -> int:
     # Verify the write: read it back and confirm it is byte-for-byte
     # the intended line (guards against a partial write or an encoding
     # surprise on the grader): a mismatch fails loudly instead of
-    # submitting a corrupted entry.
+    # submitting a corrupted entry. The byte-length check matters here
+    # because the line carries a non-ASCII em-dash: a grader that
+    # re-encoded the text would change the byte count without changing
+    # the character count, and that must be caught, not silently kept.
+    with open("/output/entry.txt", "rb") as f:
+        raw = f.read()
+    if raw != TEXT.encode("utf-8"):
+        print("entry.txt verification failed: bytes differ", file=sys.stderr)
+        return 1
+    if len(raw) != len(TEXT.encode("utf-8")):
+        print("entry.txt verification failed: byte length differs", file=sys.stderr)
+        return 1
     with open("/output/entry.txt", "r", encoding="utf-8", newline="") as f:
         written = f.read()
     if written != TEXT:
         print("entry.txt verification failed: content differs", file=sys.stderr)
+        return 1
+    if written != written.strip():
+        print("entry.txt verification failed: leading/trailing whitespace", file=sys.stderr)
         return 1
     return 0
 
